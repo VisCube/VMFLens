@@ -42,7 +42,7 @@ _DIRECTIVES = {"#include": TokenType.INCLUDE, "#base": TokenType.BASE}
 
 
 def tokenize(text: str) -> Iterator[Token]:
-    position = 0
+    position = 1 if text.startswith("\ufeff") else 0
     while position < len(text):
         match = _TOKEN_PATTERN.match(text, position)
         if match is None:
@@ -55,7 +55,7 @@ def tokenize(text: str) -> Iterator[Token]:
         value = match.group()
 
         if token_type is TokenType.WORD:
-            if "]" in value.partition("[")[2]:
+            if value.startswith("[") and value.endswith("]"):
                 token_type = TokenType.CONDITIONAL
             else:
                 token_type = _DIRECTIVES.get(value.lower(), TokenType.WORD)

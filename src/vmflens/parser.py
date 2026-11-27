@@ -71,7 +71,7 @@ def _check_key(token: Token) -> str:
     if token.type not in _TEXT_TOKENS:
         raise ParserError(f"Недопустимый ключ {token.value}", token.position)
     if not (key := _text_value(token)):
-        raise ParserError(f"Пустой ключ", token.position)
+        raise ParserError("Пустой ключ", token.position)
     return key
 
 
