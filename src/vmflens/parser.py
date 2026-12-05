@@ -17,6 +17,7 @@ class KeyValue:
 
 class ParserError(ValueError):
     def __init__(self, message: str, position: int) -> None:
+        self.message = message
         self.position = position
         super().__init__(f"{position}: {message}")
 

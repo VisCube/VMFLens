@@ -1,0 +1,38 @@
+world
+{
+    "id" "1"
+    "classname" "worldspawn"
+    "skyname" "sky_test"
+    solid
+    {
+        "id" "10"
+        side
+        {
+            "id" "11"
+            "plane" "(0 0 0) (0 1 0) (1 0 0)"
+            "material" "tools/toolsnodraw"
+            "uaxis" "[1 0 0 0] 0.25"
+            "vaxis" "[0 -1 0 0] 0.25"
+            "lightmapscale" "16"
+            "smoothing_groups" "0"
+        }
+    }
+}
+entity
+{
+    "id" "2"
+    "classname" "logic_relay"
+    "parentname" "missing_parent,attachment"
+    connections
+    {
+        "OnTrigger" "overlay,Enable,,0,-1"
+        "OnTrigger" "missing,Enable,,0,-1"
+    }
+}
+entity
+{
+    "id" "2"
+    "classname" "info_overlay"
+    "targetname" "overlay"
+    "sides" "11 99 99"
+}

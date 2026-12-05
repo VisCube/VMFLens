@@ -1,7 +1,9 @@
 from argparse import ArgumentParser, ArgumentTypeError
 from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
 from itertools import chain
 from pathlib import Path
+from uuid import uuid4
 
 from . import parser, vmf
 from .diag import (
@@ -19,7 +21,7 @@ from .stats import (
     faces_by_material,
     vmf_object_counts,
 )
-from .tokenizer import tokenize
+from .tokenizer import TokenizerError, tokenize
 
 
 def format_tree(
@@ -126,6 +128,18 @@ def _nonnegative_int(value: str) -> int:
     return number
 
 
+@contextmanager
+def _write_output(target: Path) -> Iterator:
+    temp = target.with_name(f".vmflens-{uuid4().hex}.tmp")
+    stream = temp.open("x", encoding="utf-8")
+    try:
+        with stream:
+            yield stream
+        temp.replace(target)
+    finally:
+        temp.unlink(missing_ok=True)
+
+
 def main(argv: list[str] | None = None) -> None:
     cli = ArgumentParser(prog="vmf", description="VMFLens")
     commands = cli.add_subparsers(dest="command", required=True)
@@ -145,10 +159,18 @@ def main(argv: list[str] | None = None) -> None:
 
     file: Path = args.file
     try:
-        tokens = tokenize(file.read_text(encoding="utf-8-sig"))
-        entries = parser.parse(tokens)
+        source = file.read_text(encoding="utf-8-sig")
+    except (OSError, UnicodeDecodeError) as error:
+        cli.exit(1, f"{file}: {error}\n")
+
+    try:
+        entries = parser.parse(tokenize(source))
         map_vmf = vmf.parse(entries)
-    except (OSError, ValueError, KeyError) as error:
+    except (TokenizerError, parser.ParserError) as error:
+        line = source.count("\n", 0, error.position) + 1
+        column = error.position - source.rfind("\n", 0, error.position)
+        cli.exit(1, f"{file}:{line}:{column}: {error.message}\n")
+    except (ValueError, KeyError) as error:
         cli.exit(1, f"{file}: {error}\n")
 
     sections = []
@@ -167,7 +189,11 @@ def main(argv: list[str] | None = None) -> None:
         return
 
     try:
-        output.write_text(result + "\n", encoding="utf-8")
+        target = output.resolve()
+        if target == file.resolve():
+            cli.exit(1, f"{output}: нельзя записать отчёт поверх исходной карты\n")
+        with _write_output(target) as stream:
+            stream.write(result + "\n")
     except OSError as error:
         cli.exit(1, f"{output}: {error}\n")
 
