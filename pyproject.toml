@@ -6,5 +6,8 @@ build-backend = "setuptools.build_meta"
 name = "vmflens"
 version = "0.1.0"
 
+[project.optional-dependencies]
+dev = ["pytest", "mypy"]
+
 [project.scripts]
 vmflens = "vmflens.cli:main"
